@@ -33,37 +33,45 @@ The dataset includes product names, categories, subcategories, prices, ratings, 
 
 ## System Workflow
 
-```
-User Query
-    |
-    v
-Intent Detection
-    |
-    v
-Product Information / Shopping Request
-    |
-    v
-Catalog Retrieval
-    |
-    v
-Hard Filtering
-(Category, Product Type, Budget, Availability)
-    |
-    v
-Product Ranking
-(Relevance, Preferences, Rating, Value)
-    |
-    v
-Recommendation
-    |
-    v
-Cart Management
-    |
-    v
-Spending Policy / Approval
-    |
-    v
-Razorpay Checkout
+```mermaid
+flowchart TD
+    A([User Query]) --> B[Intent Detection]
+
+    B --> C{Request Type}
+    C -->|Product Information| D[Fetch Product Details]
+    C -->|Shopping Request| E[Catalog Retrieval]
+
+    D --> R([Response to User])
+
+    subgraph Recommendation_Engine [Recommendation Engine]
+        E --> F[Hard Filtering<br/>Category, Product Type,<br/>Budget, Availability]
+        F --> G[Product Ranking<br/>Relevance, Preferences,<br/>Rating, Value]
+        G --> H[Top Recommendations]
+    end
+
+    H --> I[Cart Management]
+
+    subgraph Checkout_Pipeline [Checkout Pipeline]
+        I --> J{Spending Policy Check}
+        J -->|Within Limits| L[Razorpay Checkout]
+        J -->|Exceeds Limits| K[User Approval Required]
+        K -->|Approved| L
+        K -->|Declined| I
+    end
+
+    L --> M{Payment Status}
+    M -->|Success| N([Order Confirmed])
+    M -->|Failed| I
+
+    classDef start fill:#1e293b,stroke:#0f172a,color:#ffffff
+    classDef process fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d
+
+    class A,R start
+    class B,D,E,F,G,H,I,K,L process
+    class C,J,M decision
+    class N success
 ```
 
 ## How It Works
