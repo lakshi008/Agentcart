@@ -203,11 +203,18 @@ def main():
         raise RuntimeError(f"No CSV files found under {path}")
     print(f"Found {len(csv_files)} CSV file(s). Processing...")
 
+    # The dataset ships one CSV per sub-category. Reading them in order and
+    # stopping at MAX_PRODUCTS used to fill the whole catalog from the first
+    # files alphabetically (A–C), leaving out phones, laptops, TVs and more.
+    # Instead, give every file an equal share and keep its most-reviewed
+    # products, so every category is represented by its best-known items.
+    per_file = max(1, min(MAX_PER_CATEGORY, MAX_PRODUCTS // len(csv_files)))
+    print(f"Keeping up to {per_file} most-reviewed products from each file.")
+
     products = []
     seen = set()
-    category_counts = {}
     for csv_file in csv_files:
-        print(f"  {csv_file.name}")
+        file_products = []
         with csv_file.open("r", encoding="utf-8-sig", newline="", errors="replace") as fh:
             reader = csv.DictReader(fh)
             if not reader.fieldnames:
@@ -215,16 +222,12 @@ def main():
             for row in reader:
                 product = normalize_row(row)
                 if product and product["id"] not in seen:
-                    cat = product["category"]
-                    if category_counts.get(cat, 0) >= MAX_PER_CATEGORY or len(products) >= MAX_PRODUCTS:
-                        continue
                     seen.add(product["id"])
-                    category_counts[cat] = category_counts.get(cat, 0) + 1
-                    products.append(product)
-                    if len(products) >= MAX_PRODUCTS:
-                        break
-        if len(products) >= MAX_PRODUCTS:
-            break
+                    file_products.append(product)
+        file_products.sort(key=lambda p: p["attributes"].get("ratingCount", 0), reverse=True)
+        kept = file_products[:per_file]
+        products.extend(kept)
+        print(f"  {csv_file.name}: kept {len(kept)} of {len(file_products)}")
 
     if not products:
         raise RuntimeError("No usable products were found. Check the downloaded Kaggle files/columns.")

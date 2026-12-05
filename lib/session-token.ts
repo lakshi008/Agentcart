@@ -4,10 +4,19 @@ import path from "path";
 
 const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
-// Persisted to a local file on first run so sessions survive dev-server
-// restarts. Set APP_SECRET in your environment for a real deployment.
+// In production the secret MUST come from APP_SECRET. Anyone who knows it can
+// forge a login cookie for any user, so it never lives in the repo.
+// In development it's generated once into data/.session-secret (gitignored)
+// so sessions survive dev-server restarts.
+let memorySecret: string | null = null;
+
 function getSecret(): string {
   if (process.env.APP_SECRET) return process.env.APP_SECRET;
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("APP_SECRET is not set. Generate one and add it to your environment (see .env.example).");
+  }
+
   const secretPath = path.join(process.cwd(), "data", ".session-secret");
   try {
     if (fs.existsSync(secretPath)) return fs.readFileSync(secretPath, "utf-8").trim();
@@ -16,9 +25,10 @@ function getSecret(): string {
     fs.writeFileSync(secretPath, generated);
     return generated;
   } catch {
-    // Fallback for read-only filesystems — sessions won't survive a restart,
-    // but the app keeps working within a single server lifetime.
-    return "agentcart-dev-fallback-secret-do-not-use-in-production";
+    // Read-only filesystem in dev: use a random per-process secret.
+    // Sessions won't survive a restart, but nothing guessable is used.
+    memorySecret ??= crypto.randomBytes(32).toString("hex");
+    return memorySecret;
   }
 }
 

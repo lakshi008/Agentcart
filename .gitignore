@@ -1,3 +1,10 @@
 .next/
 node_modules/
 scripts/__pycache__/
+
+# Local secrets and runtime data — never commit these
+.env.local
+.env*.local
+data/db.json
+data/.session-secret
+tsconfig.tsbuildinfo
